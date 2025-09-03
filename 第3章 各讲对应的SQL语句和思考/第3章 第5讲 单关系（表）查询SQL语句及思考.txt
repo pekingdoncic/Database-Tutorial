@@ -1,0 +1,251 @@
+单关系（表）查询
+
+SELECT [ALL|DISTINCT][TOP N [PERCENT][WITH TIES]]〈列名〉[AS 别名1] [{，〈列名〉[ AS 别名2]}]
+FROM〈表名〉[[AS] 表别名]
+[WHERE〈检索条件〉]
+[GROUP BY <列名1>[HAVING <条件表达式>]]
+[ORDER BY <列名2>[ASC|DESC]]
+______________________________________________________________________________________________________________
+
+1、无条件查询
+
+【定义】无条件查询是指只包含“SELECT…FROM”的查询，这种查询最简单，相当于只对关系（表）进行投影操作。
+
+//Select的作用是从列的角度投影。
+
+【例1】 查询全体学生的学号、姓名和年龄。//SELECT后面的属性名可以变换顺序，可以有别名（使用AS）
+SELECT SNo, SN, Age
+FROM S
+
+【例2】  查询学生的全部信息。//*代表关系表中的所有属性
+SELECT * 
+FROM S
+
+【例3】  查询选修了课程的学生的学号。//去掉DISTINCT之后，看看有什么不同。将Select和关系代数表达式中的投影运算符作比较。
+SELECT DISTINCT SNo  
+FROM SC
+？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？
+思考：
+（1）top 3的含义？
+
+SELECT top 3 SNo  
+FROM SC
+
+（2）with ties的含义？
+
+SELECT top 3 with ties SNo  
+FROM SC
+order by SNo
+
+（3）top 50 percent的含义？
+SELECT top 50 percent SNo  
+FROM SC
+
+？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？
+
+______________________________________________________________________________________________________________
+
+2、条件查询
+
+【定义】当要在表中找出满足某些条件的行时，则需使用WHERE子句指定查询条件。
+
+（1）单重条件查询：比较大小、是否相等
+比较运算符：    =, >, <, >=, <=, != ,<>
+
+【例4】  查询选修课程号为'C1'的学生的学号和成绩。
+
+//CNo为字符型属性，所以C1要用英文输入状态下的单引号括起来
+
+SELECT SNo,Score 
+FROM SC 
+WHERE CNo= 'C1'
+
+【例5】查询成绩高于85分的学生的学号、课程号和成绩。
+
+SELECT SNo,CNo,Score 
+FROM SC 
+WHERE Score>85
+
+（2）多重条件查询：使用逻辑运算符连接比较表达式
+逻辑运算符：AND, OR, NOT
+//用户可以使用括号()改变优先级
+
+【例6】  查询选修C1或C2且分数大于等于85分学生的学号、课程号和成绩。
+
+//思考：去掉where子句中的括号，看看查询结果有什么不同？
+
+SELECT SNo, CNo, Score
+FROM SC
+WHERE (CNo = 'C1' OR CNo = 'C2') AND (Score >= 85)
+
+（3）确定范围
+BETWEEN...AND...
+NOT BETWEEN...AND...
+
+【例7】  查询工资在1000元～1500元之间的教师的教师号、姓名及职称。
+
+SELECT TNo,TN,Prof
+FROM T
+WHERE Sal BETWEEN 1000 AND 1500
+
+【例8】  查询工资不在1000元～1500元间的教师的教师号、姓名及职称。
+
+SELECT TNo,TN,Prof
+FROM T
+WHERE Sal NOT BETWEEN 1000 AND 1500
+
+（4）确定集合
+IN...
+NOT IN...
+
+【例9】  查询选修C1或C2的学生的学号、课程号和成绩。
+
+SELECT SNo, CNo, Score 
+FROM SC 
+WHERE CNo IN('C1','C2')
+
+【例10】  查询没有选修C1，也没有选修C2的学生的学号、课程号和成绩。
+
+SELECT SNo, CNo, Score
+FROM SC 
+WHERE CNo NOT IN('C1','C2') 
+
+？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？
+思考：BETWEEN...AND...和IN的使用场合有什么不同？
+？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？
+
+（5）部分匹配查询
+
+【定义】当不知道完全精确的值时，用户可以使用LIKE或NOT LIKE进行部分匹配查询（也称模糊查询）
+<属性名> LIKE <字符串常量> 
+
+【例11】  查询所有姓张的教师的教师号和姓名。
+
+SELECT TNo, TN 
+FROM T
+WHERE TN LIKE '张%'
+
+【例12】  查询姓名中第二个汉字是“力”的教师号和姓名。
+
+SELECT TNo, TN 
+FROM T
+WHERE TN LIKE'_力%'
+
+（6）空值查询
+
+【定义】某个字段没有值称之为具有空值（NULL），空值不同于零和空格，不占任何存储空间 
+
+【例13】  查询没有考试成绩的学生的学号和相应的课程号。
+
+SELECT SNo, CNo
+FROM SC
+WHERE Score IS NULL
+
+______________________________________________________________________________________________________________
+
+3、常用库函数及统计汇总查询 
+
+常用：AVG，SUM，MAX，MIN，COUNT
+
+
+【例14】 求学号为S1的学生的总分和平均分。
+
+//以下语句相当于先查询出S1同学的选课成绩，之后对这些成绩进行求和与求平均
+
+SELECT SUM(Score) AS TotalScore, AVG(Score) AS AvgScore
+FROM SC
+WHERE SNo = 'S1'
+
+【例15】  求选修C1号课程的最高分、最低分及之间相差的分数。
+
+SELECT MAX(Score) AS MaxScore, MIN(Score) AS MinScore, MAX(Score)-MIN(Score) AS Diff
+FROM SC
+WHERE CNo = 'C1'
+
+【例16】  求计算机系学生的总数。
+
+//思考：COUNT后面的括号里只能用SNo吗？
+
+SELECT COUNT(SNo)
+FROM S
+WHERE Dept= '计算机'
+
+【例17】  求学校中共有多少个系。
+
+//思考：能用COUNT(DISTINCT *)吗？
+
+SELECT COUNT(DISTINCT Dept) AS DeptNum
+FROM S
+
+【例18】  统计有成绩同学的人数。
+
+//成绩为0的同学也计算在内，没有成绩（即为空值）的不计算。
+
+//以下查询语句完成的不是题目要求的任务，只能查询出有效成绩的数量。
+
+SELECT COUNT (Score)   
+FROM SC
+
+【例19】 利用特殊函数COUNT(*)求计算机系学生的总数。
+
+//COUNT（*）用来统计元组的个数，不消除重复行，不允许使用DISTINCT关键字。
+
+SELECT COUNT(*) FROM S
+WHERE Dept='计算机'
+
+______________________________________________________________________________________________________________
+
+4、分组查询
+
+（1）GROUP BY子句
+
+GROUP BY子句可以将查询结果按属性列或属性列组合在行的方向上进行分组，每组在属性列或属性列组合上具有相同的值。
+
+【例20】 查询各个教师的教师号及其任课的门数。
+
+//思考：查询每门课程的授课教师数量怎么做？
+
+SELECT TNo,COUNT(*) AS C_Num
+FROM TC
+GROUP BY TNo
+
+（2）HAVING子句
+
+HAVING子句必须放在GROUP BY子句之后，GROUP BY子句后面不是所有情况下都必须有HAVING子句。
+
+【例21】查询选修两门以上（含两门）课程的学生的学号和选课门数。
+
+//HAVING子句的作用是在分组的基础上按照一定的条件筛选。
+
+SELECT SNo, COUNT(*) AS SC_Num
+FROM SC
+GROUP BY SNo
+HAVING (COUNT(*) >= 2)
+___________________________________________________________________________________________________________
+
+5、查询结果的排序
+
+（1）当需要对查询结果排序时，应该使用ORDER BY子句。
+（2）ORDER BY子句必须出现在其他子句之后。
+（3）排序方式可以指定，DESC为降序，ASC为升序，缺省时为升序。 
+
+【例22】 查询选修C1的学生学号和成绩，并按成绩降序排列。
+
+//DESC不能省略
+
+SELECT SNo, Score
+FROM SC
+WHERE (CNo='C1')
+ORDER BY Score DESC
+
+【例23】 查询选修C2，C3，C4或C5课程的学号、课程号和成绩。查询结果按学号升序排列，学号相同再按成绩降序排列。
+
+//SNo为主关键字，Score为次要关键字，先按照学号的升序排列，如果多条元组学号相同，在按照成绩的降序排列。
+
+SELECT SNo, CNo, Score
+FROM SC
+WHERE CNo IN ('C2','C3','C4','C5')
+ORDER BY SNo, Score DESC
+
+
+

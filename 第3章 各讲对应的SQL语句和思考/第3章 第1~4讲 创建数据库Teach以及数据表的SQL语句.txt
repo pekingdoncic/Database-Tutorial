@@ -1,0 +1,71 @@
+1、创建数据库Teach
+
+CREATE DATABASE Teach
+ON
+(   NAME=Teach_Data,
+    FILENAME='D:\database\TeachData.mdf',
+    SIZE=10,
+    MAXSIZE=500,
+    FILEGROWTH=10)
+LOG ON
+(   NAME=Teach_Log,
+    FILENAME='D:\database\TeachData.ldf',
+    SIZE=5,
+    MAXSIZE=500,
+    FILEGROWTH=5)
+
+2、创建数据表
+
+（1）学生表S
+
+CREATE TABLE S
+(  SNo char(6) CONSTRAINT S_Prim Primary key,
+   SN nvarchar(10) not null,
+   Sex nchar(1) DEFAULT '男',
+   Age int not null check(Age between 15 and 50),
+   Dept nvarchar(20)
+)
+
+（2）课程表C
+
+CREATE TABLE C
+(  CNo char(6)  Primary key,
+   CN nvarchar(10) not null,
+   CT int
+)
+
+（3）教师表T
+
+CREATE TABLE T
+(  TNo char(6) Primary key,
+   TN nvarchar(10) not null,
+   Sex nchar(1) DEFAULT '男',
+   Age int not null,
+   Prof nvarchar(6),
+   Sal int,
+   Comm int,
+   Dept nvarchar(20)
+)
+
+（4）选课表SC
+
+CREATE TABLE SC
+(  SNo char(6) not null CONSTRAINT S_Fore foreign key references S(SNo),
+   CNo char(6) not null CONSTRAINT C_Fore foreign key references C(CNo),
+   Score numeric(4,1)  check(Score>=0 and Score<=100),
+   primary key(SNo,CNo)
+)
+
+（5）授课表TC
+
+CREATE TABLE TC
+(  TNo char(6) not null foreign key references T(TNo),
+   CNo char(6) not null foreign key references C(CNo),
+   primary key(TNo,CNo)
+)
+
+
+
+
+
+

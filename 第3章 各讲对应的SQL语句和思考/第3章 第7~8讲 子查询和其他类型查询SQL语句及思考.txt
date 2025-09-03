@@ -1,0 +1,162 @@
+﻿--子查询和其他类型查询
+
+--------------------------------------------------------------------------------------------------------------
+
+--一、子查询
+
+--1、普通子查询
+
+--执行顺序：首先执行子查询，然后把子查询的结果作为父查询的查询条件的值。
+--普通子查询只执行一次，而父查询所涉及的所有记录都与子查询的查询结果进行比较。
+
+--（1）返回一个值的普通子查询
+
+--使用比较运算符（=, >, <, >=, <=, !=）将父查询和子查询连接起来。 
+
+--【例1】  查询与“刘伟”老师职称相同的教师号、姓名。
+
+ --思考，这个查询任务除了使用子查询，还可以怎么做？
+
+SELECT TNo,TN
+FROM T
+WHERE Prof =   ( SELECT Prof
+                              FROM T
+                              WHERE TN= '刘伟')
+
+--（2）返回一组值的普通子查询
+
+--在比较运算符和子查询之间插入ANY或者ALL
+
+--【例2】查询讲授课程号为C5的教师姓名。
+
+--思考，这个查询任务除了使用子查询，还可以怎么做？
+
+SELECT TN
+FROM T
+WHERE TNo=ANY(SELECT TNo
+                                  FROM TC
+                                  WHERE CNo='C5')
+
+SELECT TN
+FROM T
+WHERE TNo IN (  SELECT TNo
+                               FROM TC
+                               WHERE CNo='C5')
+
+--【例3】查询其他系中比计算机系任一教师工资都高的教师的姓名和工资。
+
+SELECT TN, Sal
+FROM T
+WHERE (Sal > ANY(  SELECT Sal  --还可以写为：Sal > (   SELECT MIN(Sal)...
+                                    FROM T
+                                    WHERE Dept = '计算机'))
+                AND (Dept <> '计算机')
+
+--【例4】查询其他系中比计算机系所有教师工资都高的教师的姓名和工资。
+
+SELECT TN, Sal
+FROM T
+WHERE (Sal > ALL(  SELECT Sal  --还可以写为：Sal > (   SELECT MAX(Sal)...
+                                   FROM T
+                                   WHERE Dept = '计算机'))
+                AND (Dept <> '计算机')
+
+--********************************************************************************************************
+
+--2、相关子查询
+
+--执行顺序：
+--（1）选取父查询表中的第一行记录，子查询利用此行中相关的属性值进行查询；
+--（2）父查询根据子查询返回的结果判断此行是否满足查询条件。如果满足条件，则把该行放入父查询的查询结果集合中；
+--（3）重复执行这一过程，直到处理完父查询表中的每一行数据。
+
+--子查询的次数是由复查询表的行数决定的。
+
+--【例5】查询不讲授课程号为C5的教师姓名。
+
+--以下查询语句是相关子查询，可以看到，子查询中用到了复查询中的表T
+--思考：这个查询任务，使用普通子查询怎么做？
+
+SELECT TN
+FROM T
+WHERE 'C5'<>ALL( SELECT CNo   -- <>ALL可以用NOT IN代替
+                                  FROM TC
+                                  WHERE TNo=T.TNo)
+
+--使用EXISTS进行相关子查询
+
+--（1）带有EXISTS的子查询不返回任何实际数据，它只得到逻辑值“真”或“假” 。
+--（2）当子查询的查询结果为非空时，外层的WHERE子句返回真值，否则返回假值。
+--（3）NOT EXISTS与此相反。
+
+--【例6】用含有EXISTS的语句查询讲授课程号为C5的教师姓名。
+
+SELECT TN
+FROM T
+WHERE EXISTS ( SELECT *
+                               FROM TC
+                               WHERE TNo = T.TNo AND CNo = 'C5')
+
+--【例7】用含有NOT EXISTS的语句查询没有讲授课程号为C5的教师姓名。
+
+SELECT TN
+FROM T
+WHERE NOT EXISTS ( SELECT *
+                                        FROM TC
+                                        WHERE TNo = T.TNo AND CNo = 'C5')
+
+--【例8】查询选修所有课程的学生姓名。
+
+--思考：想一想，以下SQL语句的执行过程。
+
+SELECT SN
+FROM S
+WHERE NOT EXISTS(
+                                      SELECT *
+                                      FROM C
+                                      WHERE NOT EXISTS( SELECT *
+                                                                            FROM SC
+                                                                            WHERE SNo=S.SNo AND CNo=C.CNo))
+
+-------------------------------------------------------------------------------------------------------------------------------------
+--二、其他类型查询
+
+--1、合并查询
+
+--（1）合并查询是使用UNION操作符将来自不同查询的数据组合起来，形成一个具有综合信息的查询结果，UNION操作会自动将重复的数据行剔除。
+--（2）参加合并查询的各个子查询使用的表结构应该相同，即各个子查询中的字段数目和对应的数据类型都必须相同。
+
+--【例9】从SC数据表中查询出学号为“S1”同学的学号和总分，再从SC数据表中查询出学号为“S5”的同学的学号和总分，然后将两个查询结果合并成一个结果集。
+
+SELECT SNo AS 学号, SUM(Score) AS 总分
+FROM SC
+WHERE (SNo = 'S1')
+GROUP BY SNo
+
+UNION
+
+SELECT SNo AS 学号, SUM(Score) AS 总分
+FROM SC
+WHERE (SNo = 'S5')
+GROUP BY SNo
+
+--2、存储查询结果到表中 
+
+--使用SELECT…INTO 语句可以将查询结果存储到一个新建的数据库表或临时表中 。
+
+--【例10】从SC数据表中查询出所有同学的学号和总分，并将查询结果存放到一个新的数据表Cal_Table中。
+
+SELECT SNo AS 学号, SUM(Score) AS 总分
+INTO Cal_Table   --Cal_Table前面加#会怎么样？
+FROM SC
+GROUP BY SNo
+
+
+
+
+
+
+
+
+
+
